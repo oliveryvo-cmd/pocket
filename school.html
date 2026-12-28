@@ -89,6 +89,7 @@
   <button id="forget" type="button">make him forget everything</button>
 </div>
 
+<script src="knows.js"></script>
 <script>
 /* ------------------------------------------------------------------
    School.
@@ -117,7 +118,17 @@ const QUESTIONS = [
   { s:'LIFE',     q:'What is Joy Box?' },
   { s:'LIFE',     q:'Why do people say sorry?' },
   { s:'ART',      q:'What makes a drawing good?' },
-  { s:'MUSIC',    q:'What is a song for?' }
+  { s:'MUSIC',    q:'What is a song for?' },
+
+  /* Nobody told him these. Only Oliver can. */
+  { s:'HOME',     q:'What is your favourite thing in the pouch?' },
+  { s:'HOME',     q:'What should you do if you are scared at night?' },
+  { s:'HOME',     q:'Who is Oliver\'s best friend?' },
+  { s:'HOME',     q:'What is the best thing to put in a Joy Box?' },
+  { s:'LIFE',     q:'How do you know if someone is actually your friend?' },
+  { s:'LIFE',     q:'What do you do when you lose at something?' },
+  { s:'LIFE',     q:'Is it ever okay to lie?' },
+  { s:'ART',      q:'What should Pocket look like when he grows up?' }
 ];
 
 const GUESS = [
@@ -161,8 +172,8 @@ function blink(){
    the answer isn't learning, he's performing. But every so often ask an
    old one, because the whole point is seeing him get it right. */
 function nextQuestion(){
-  const unknown = QUESTIONS.filter(x => !lessons[x.q]);
-  const known   = QUESTIONS.filter(x =>  lessons[x.q]);
+  const unknown = QUESTIONS.filter(x => !lessons[x.q] && !knows(x.q));
+  const known   = QUESTIONS.filter(x =>  lessons[x.q] ||  knows(x.q));
   let pool = unknown;
   if (!unknown.length) pool = known;
   else if (known.length && Math.random() < 0.25) pool = known;
@@ -175,6 +186,7 @@ function ask(item){
   $('subj').textContent = item.s;
   $('q').innerHTML = esc(item.q).replace(/\*(.+?)\*/g, '<i>$1</i>');
   const taught = lessons[item.q];
+  const born  = taught ? null : knows(item.q);   // what he already came with
   const said = $('said');
   if (taught){
     said.className = 'said right';
@@ -182,6 +194,12 @@ function ask(item){
     $('i').value = '';
     $('i').placeholder = 'Fix his answer, or ask him something else';
     $('hint').textContent = 'He learned that on ' + taught.when + '.';
+  } else if (born){
+    said.className = 'said right';
+    said.innerHTML = esc(born) + "\n\n<b>I already knew that one.</b> Nobody taught me, I just came with it. You can give me a better answer if you've got one.";
+    $('i').value = '';
+    $('i').placeholder = 'Give him a better answer, or ask him something else';
+    $('hint').textContent = 'He came with this one. Teaching it replaces his answer with yours.';
   } else {
     said.className = 'said';
     said.innerHTML = esc(pick(GUESS));
@@ -216,14 +234,16 @@ function teach(answer){
 
 function drawReport(){
   const known = Object.keys(lessons).length;
+  const born  = QUESTIONS.filter(x => !lessons[x.q] && knows(x.q)).length;
   const total = QUESTIONS.length;
-  $('fill').style.width = Math.round(known / total * 100) + '%';
+  $('fill').style.width = Math.round((known + born) / total * 100) + '%';
   const rows = Object.entries(lessons).map(([q, v]) =>
     '<div class="row"><span class="k">&#10003;</span><span>' + esc(q) +
     '<br><span class="a">' + esc(v.a) + '</span></span></div>'
   ).join('');
-  $('rows').innerHTML = (rows || '<div class="row"><span>He hasn\'t been taught anything yet. That\'s not his fault.</span></div>')
-    + '<div class="hint">' + known + ' of ' + total + ' lessons learned.</div>';
+  $('rows').innerHTML = (rows || '<div class="row"><span>You haven\'t taught him anything yet. He knows ' + born + ' of these on his own.</span></div>')
+    + '<div class="hint">' + known + ' taught by you &middot; ' + born + ' he came with &middot; ' +
+      (total - known - born) + ' still blank.</div>';
 }
 
 $('f').addEventListener('submit', e => { e.preventDefault(); teach($('i').value); });

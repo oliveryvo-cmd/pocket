@@ -77,6 +77,7 @@
   <button id="empty" type="button">empty the pouch</button>
 </div>
 
+<script src="knows.js"></script>
 <script>
 /* ------------------------------------------------------------------
    Pocket is not thinking. Pocket is a pile of rules.
@@ -199,6 +200,18 @@ function reply(raw){
       l.a + "\n\nYou taught me that. I didn't forget.",
       l.a + "\n\nI know that one. That's from school.",
       l.a + "\n\nI didn't have to think about it, which is how you know."
+    ]);
+  }
+
+  /* ---- things he already knows, from knows.js ----
+     Checked after lessons, so anything you taught him beats anything
+     he came with. The teacher outranks the factory. */
+  if (has('?') || has('what','who','why','how','where','when','tell me about')) {
+    const k = knows(raw);
+    if (k) return pick([
+      k,
+      k + "\n\nI knew that one.",
+      k + "\n\nThat one I came with."
     ]);
   }
 
