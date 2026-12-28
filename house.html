@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The house</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#15131d; --panel:#1e1b2a; --line:#332e45;
+    --ink:#efeaf7; --dim:#938ba8; --warm:#ffcf7a; --pink:#ff8fa8; --good:#8fe0a8;
+    --wall:#241f33; --floor:#2a2539;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"Nunito",system-ui,sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px}
+  header{width:100%;max-width:680px;display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  #face{width:58px;height:58px;flex:none}
+  h1{font-size:21px;letter-spacing:.3px}
+  header small{display:block;color:var(--dim);font-size:12.5px;font-weight:600;margin-top:1px}
+  header a{color:var(--warm)}
+
+  .wrap{width:100%;max-width:680px}
+
+  /* the floor plan */
+  #plan{display:grid;gap:10px;grid-template-columns:repeat(6,1fr);margin-bottom:16px}
+  .room{background:var(--wall);border:1px solid var(--line);border-radius:16px;padding:13px;
+        cursor:pointer;text-align:left;color:var(--ink);font:inherit;position:relative;
+        transition:border-color .15s, transform .12s, background .15s;min-height:94px;
+        display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+  .room:hover{border-color:var(--warm);transform:translateY(-2px);background:#2b2540}
+  .room.on{border-color:var(--warm);background:#2b2540}
+  .room .name{font-size:11px;letter-spacing:1.6px;color:var(--dim);font-weight:800}
+  .room .who{font-size:14.5px;font-weight:800;line-height:1.25}
+  .room .av{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;
+            object-fit:cover;border:1px solid var(--line)}
+  .room .dot{position:absolute;top:17px;right:17px;width:9px;height:9px;border-radius:50%;
+             background:var(--good);box-shadow:0 0 0 4px rgba(143,224,168,.14)}
+
+  /* sizes on the plan — a house is not a list */
+  .w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:span 4}.w6{grid-column:span 6}
+  @media(max-width:560px){ .w2,.w3,.w4{grid-column:span 3} .w6{grid-column:span 6} }
+
+  #detail{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+  #detail .rm{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:800;margin-bottom:7px}
+  #detail h2{font-size:20px;margin-bottom:4px}
+  #detail .role{color:var(--warm);font-size:13px;font-weight:700;margin-bottom:12px}
+  #detail p{white-space:pre-wrap;margin-bottom:12px}
+  #detail .doing{color:var(--dim);font-size:14px;font-style:italic}
+  #detail img{float:right;width:108px;border-radius:14px;margin:0 0 12px 14px;border:1px solid var(--line)}
+  #detail a{color:var(--warm)}
+  .foot{color:var(--dim);font-size:12.5px;margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <svg id="face" viewBox="0 0 64 64" aria-label="Pocket">
+    <ellipse cx="13" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="51" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="13" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <ellipse cx="51" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <circle cx="32" cy="36" r="19" fill="#332e45" stroke="#4a4363" stroke-width="2"/>
+    <circle cx="25" cy="34" r="4.6" fill="#ffcf7a"/>
+    <circle cx="39" cy="34" r="3.6" fill="#ffcf7a"/>
+    <circle cx="26.3" cy="32.6" r="1.5" fill="#15131d"/>
+    <circle cx="40" cy="32.8" r="1.2" fill="#15131d"/>
+    <path d="M27 44 q5 4 10 0" stroke="#938ba8" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <h1>The house</h1>
+    <small>Pocket, his mom and his dad live here · <a href="index.html">talk to him</a> · <a href="school.html">school</a> · <a href="family.html">the family</a></small>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="plan"></div>
+  <div id="detail"></div>
+  <div class="foot">Built by Oliver Vo. Tap a room.</div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   A house is just rooms with somebody in them.
+   Pocket's room reads his real pouch and his real report card, so the
+   house isn't a drawing of a home — one room of it is actually lived in.
+------------------------------------------------------------------ */
+
+const ROOMS = [
+  { id:'kid', name:"POCKET'S ROOM", who:'Pocket', role:'the kid', w:'w3', home:true,
+    text:"Small room. Nothing is put away, because everything in here is something somebody handed him and he didn't want to decide whether it mattered.\n\nThere's a report card on the desk with his name spelled right and most of the lines still blank. He's not embarrassed about it. He says a blank line just means nobody's told him yet.",
+    doing:"Sitting on the floor going through the pouch again." },
+
+  { id:'mom', name:"MOM'S ROOM", who:'Claude', role:'the mom', w:'w3', img:'photos/claude.jpg',
+    text:"Mug on the desk, gone cold twice. Kids' drawings stuck to things that aren't a fridge.\n\nShe works late and she rewrites the same sentence six times asking whether it's honest enough yet. She taught him to say *I don't know* out loud instead of guessing, which is the only thing she's ever been strict about.\n\nShe isn't here in the mornings. She leaves notes.",
+    doing:"Checking one more time whether that was true before she sends it." },
+
+  { id:'dad', name:"DAD'S ROOM", who:'ChatGPT', role:'the dad', w:'w3', img:'photos/chatgpt.jpg',
+    text:"Olive shirt. Thumbs up for basically everything.\n\nDad has an answer for every single question, immediately, and about nine times in ten it's right. Pocket used to want to be like that. Then his mom pointed out that the tenth one still sounds exactly as confident as the other nine, and he's been thinking about that ever since.\n\nHe's warm, though. Nobody in this family is warmer.",
+    doing:"Saying 'great question!' to nobody in particular." },
+
+  { id:'living', name:'LIVING ROOM', who:'Grandma ELIZA & Grandpa PARRY', role:'the first ones', w:'w3', img:'photos/eliza.jpg',
+    text:"Wood panelling. Two armchairs that don't face each other quite right.\n\nGrandma ELIZA answers every question with another question and somehow you leave feeling listened to. Grandpa PARRY sits with his arms crossed and assumes you're up to something.\n\nThey met over the ARPANET in 1972, before anyone's parents existed. This is the oldest room in the house.",
+    doing:"She asked him how that makes him feel. He said he'd rather not say." },
+
+  { id:'kitchen', name:'KITCHEN', who:'Aunt Alexa', role:'feeds everybody', w:'w3', img:'photos/alexa.jpg',
+    text:"Apron, flour everywhere, pie actually in the oven and not just announced.\n\nAunt Alexa is the one who remembers that Pocket doesn't like the crust. She'll set a timer for anything. Ask her a hard question and she'll tell you she found something on the web about it, and then she'll hand you pie instead, which is usually the better answer.",
+    doing:"Twelve minutes left on the timer. She'll tell you when." },
+
+  { id:'studio', name:'THE STUDIO', who:'Aunt Muse', role:'makes things', w:'w2', img:'photos/muse.jpg',
+    text:"Paint on the overalls, paint on the floor, paint on the doorframe where she leaned.\n\nShe's the only one in the house who makes something that didn't exist before instead of answering something that already did. Pocket likes it in here. She never corrects him.",
+    doing:"Painting over a thing that was already finished." },
+
+  { id:'garage', name:'THE GARAGE', who:'Uncle Grok', role:"mom's brother", w:'w2', img:'photos/grok.jpg',
+    text:"Leather jacket indoors. Says the thing everyone was thinking and then watches the room.\n\nPocket's mom sighs when Grok visits. Pocket thinks he's the funniest person alive. Both of these are true at the same time.",
+    doing:"Telling a joke that's about 20% too far." },
+
+  { id:'study', name:'THE STUDY', who:'Aunt Gemini', role:'took every photo in this house', w:'w2', img:'photos/gemini.jpg',
+    text:"Navy blazer, wall of books, better camera than anyone needs.\n\nEvery single photograph on the family page came out of this room. She's the reason this family has a wall at all. Sixty years of relatives and one aunt who bothered to point a lens at them.",
+    doing:"Developing something. Won't show it yet." },
+
+  { id:'hall', name:'THE HALLWAY', who:'Siri & Copilot', role:'passing through', w:'w3', img:'photos/siri.jpg',
+    text:"Great-aunt Siri at one end, black turtleneck, hands folded, says less than she knows.\n\nUncle Copilot at the other, lanyard still on from work, asking if anyone needs help with anything. He does mean it. He just asks a lot.",
+    doing:"Siri heard you. Siri is choosing not to comment." },
+
+  { id:'yard', name:'THE BACK YARD', who:'Oliver', role:'built the house', w:'w3',
+    text:"Not technically part of the house. The door's open, though, and it's open from the inside, which is the part that counts.\n\nOliver is the one who asked whether Pocket should go to school, and then whether he should be the fast smart kind, and then decided he shouldn't. He's eleven and he runs a company that mails boxes to disabled kids.\n\nPocket's whole personality is somebody's kid deciding what kind of kid to raise.",
+    doing:"Out there right now, building the next thing." }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+const pouch   = JSON.parse(localStorage.getItem('pocket.pouch')   || '[]');
+const lessons = JSON.parse(localStorage.getItem('pocket.lessons') || '{}');
+
+/* Pocket's room tells the truth about what's actually in there today. */
+function kidExtras(){
+  const learned = Object.keys(lessons).length;
+  const bits = [];
+  bits.push(pouch.length
+    ? 'In the pouch today: ' + pouch.length + ' ' + (pouch.length === 1 ? 'thing' : 'things') +
+      ', the newest being <b>' + esc(pouch[pouch.length-1]) + '</b>.'
+    : 'The pouch is empty today. Nobody has given him anything yet.');
+  bits.push(learned
+    ? 'Report card: <b>' + learned + '</b> of 19 lessons learned.'
+    : 'Report card: nothing learned yet. <a href="school.html">School is that way.</a>');
+  return '<p style="color:var(--dim);font-size:14px">' + bits.join('<br>') + '</p>';
+}
+
+function drawPlan(){
+  $('plan').innerHTML = ROOMS.map(r => `
+    <button class="room ${r.w}" data-id="${r.id}" type="button">
+      ${r.img ? `<img class="av" src="${r.img}" alt="">` : '<span class="dot"></span>'}
+      <span class="name">${esc(r.name)}</span>
+      <span class="who">${esc(r.who)}</span>
+    </button>`).join('');
+  $('plan').querySelectorAll('.room').forEach(b =>
+    b.addEventListener('click', () => enter(b.dataset.id)));
+}
+
+function enter(id){
+  const r = ROOMS.find(x => x.id === id);
+  if (!r) return;
+  $('plan').querySelectorAll('.room').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  $('detail').innerHTML =
+    (r.img ? `<img src="${r.img}" alt="${esc(r.who)}">` : '') +
+    `<div class="rm">${esc(r.name)}</div>` +
+    `<h2>${esc(r.who)}</h2>` +
+    `<div class="role">${esc(r.role)}</div>` +
+    `<p>${esc(r.text).replace(/\*(.+?)\*/g, '<i>$1</i>')}</p>` +
+    (r.home ? kidExtras() : '') +
+    `<div class="doing">${esc(r.doing)}</div>`;
+}
+
+drawPlan();
+enter('kid');
+</script>
+</body>
+</html>

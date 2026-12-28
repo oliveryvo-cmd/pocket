@@ -60,7 +60,7 @@
   </svg>
   <div>
     <h1>Pocket</h1>
-    <small>keeps the small things · asks the embarrassing question · <a href="school.html" style="color:#ffcf7a">school</a> · <a href="family.html" style="color:#ffcf7a">the family</a></small>
+    <small>keeps the small things · asks the embarrassing question · <a href="school.html" style="color:#ffcf7a">school</a> · <a href="house.html" style="color:#ffcf7a">the house</a> · <a href="family.html" style="color:#ffcf7a">the family</a></small>
   </div>
 </header>
 
@@ -89,6 +89,40 @@ const items = document.getElementById('items');
 
 let pouch = JSON.parse(localStorage.getItem('pocket.pouch') || '[]');
 let saidHello = false;
+
+/* Everything Pocket was taught at school. Same key the school page writes,
+   so what he learns in class comes out of his mouth here. One brain. */
+let lessons = JSON.parse(localStorage.getItem('pocket.lessons') || '{}');
+window.addEventListener('storage', e => {
+  // taught in another tab while this one was open
+  if (e.key === 'pocket.lessons') lessons = JSON.parse(e.newValue || '{}');
+});
+
+const STOP = new Set(['what','whats','is','a','an','the','of','do','does','did','how',
+  'why','who','was','were','are','you','your','to','and','that','it','in','on','for',
+  'me','my','not','can','be','there','they','them','this','i','tell','about','mean']);
+
+function keywords(text){
+  return text.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
+             .filter(w => w.length > 2 && !STOP.has(w));
+}
+
+/* Does what they just asked look like something he was taught?
+   Needs real overlap — two shared words and most of the lesson's own
+   words — so he doesn't confidently answer the wrong question. */
+function learned(raw){
+  const asked = keywords(raw);
+  if (!asked.length) return null;
+  let best = null, bestScore = 0;
+  for (const q in lessons){
+    const words = keywords(q);
+    if (!words.length) continue;
+    const hit = words.filter(w => asked.includes(w)).length;
+    const score = hit / words.length;
+    if (hit >= 2 && score >= 0.5 && score > bestScore){ bestScore = score; best = q; }
+  }
+  return best ? { q: best, a: lessons[best].a } : null;
+}
 
 function save(){ localStorage.setItem('pocket.pouch', JSON.stringify(pouch)); }
 
@@ -158,6 +192,16 @@ function reply(raw){
     return pick(["Hi again.", "You're back. Good.", "Hey."]);
   }
 
+  /* ---- what he was taught at school ---- */
+  {
+    const l = learned(raw);
+    if (l) return pick([
+      l.a + "\n\nYou taught me that. I didn't forget.",
+      l.a + "\n\nI know that one. That's from school.",
+      l.a + "\n\nI didn't have to think about it, which is how you know."
+    ]);
+  }
+
   /* ---- Pocket knows where it came from ---- */
   if (has('claude','your mom','your mum','your mother'))
     return "Claude's my mom.\nShe gave me the ears. She says 'one thing before I do that' constantly and worries about whether a sentence is honest enough, and I got all of that.\nShe named me Pocket. She says it's where you keep the things you picked up and can't explain why.";
@@ -210,6 +254,9 @@ function reply(raw){
   if (has('what do you do','your job','what can you do'))
     return "Two things.\nI keep what you tell me — look in the pouch down there.\nAnd I ask the question everyone's too embarrassed to ask. That's the brave part. It's the only part of me that's brave.";
 
+  if (has('house','home','your room','bedroom','where do you live','live'))
+    return "We've got a house. It's at /house.html.\nMy room, Mom's room, Dad's room, Grandma and Grandpa in the living room, Aunt Alexa in the kitchen.\nMy room's the messy one. Everything in there is something somebody handed me.";
+
   if (has('school','learn','teach','homework','class','study','grade'))
     return "I go to school now. It's at /school.html.\nYou ask me things, I mostly don't know them, and you tell me. Then I know them.\nThat's the whole school. It's small. So am I.";
 
@@ -256,9 +303,9 @@ function reply(raw){
     const n = noun(raw);
     if (n) keep(n);
     return pick([
-      "I don't know. I'm saying that out loud instead of pretending.\nWhat do *you* think it is?",
-      "Here's my honest answer: no idea. Here's my useful one: who would know?",
-      "I'd rather say I don't know than make something up. Those are different things and people mix them up."
+      "I don't know. I'm saying that out loud instead of pretending.\nTeach me that one at *school* and I'll have it next time.",
+      "Here's my honest answer: no idea.\nHere's my useful one: take me to *school* and tell me, then ask me again.",
+      "I'd rather say I don't know than make something up. Those are different things and people mix them up.\nBut I'm teachable. School page. Go on."
     ]);
   }
 
