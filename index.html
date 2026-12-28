@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#15131d; --panel:#1e1b2a; --line:#332e45;
+    --ink:#efeaf7; --dim:#938ba8; --warm:#ffcf7a; --pink:#ff8fa8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"Nunito",system-ui,sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px}
+  header{width:100%;max-width:620px;display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  #face{width:58px;height:58px;flex:none}
+  h1{font-size:21px;letter-spacing:.3px}
+  header small{display:block;color:var(--dim);font-size:12.5px;font-weight:600;margin-top:1px}
+
+  #log{width:100%;max-width:620px;flex:1;background:var(--panel);border:1px solid var(--line);
+       border-radius:20px;padding:18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+       min-height:340px;max-height:58vh}
+  .b{max-width:82%;padding:11px 15px;border-radius:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .you{align-self:flex-end;background:#3b3550;border-bottom-right-radius:5px}
+  .pk{align-self:flex-start;background:#2a2539;border-bottom-left-radius:5px;border:1px solid var(--line)}
+  .pk b{color:var(--warm)}
+
+  form{width:100%;max-width:620px;display:flex;gap:9px;margin-top:12px}
+  input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+        padding:13px 17px;border-radius:14px;font:inherit;outline:none}
+  input:focus{border-color:var(--warm)}
+  button{background:var(--warm);color:#231c0e;border:0;padding:13px 21px;border-radius:14px;
+         font:inherit;font-weight:800;cursor:pointer}
+
+  #pouch{width:100%;max-width:620px;margin-top:14px;font-size:13px;color:var(--dim)}
+  #pouch h2{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:800;margin-bottom:7px}
+  #items{display:flex;flex-wrap:wrap;gap:7px}
+  .it{background:var(--panel);border:1px solid var(--line);border-radius:100px;padding:5px 12px;
+      font-size:12.5px;color:var(--ink)}
+  #pouch button{background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;
+                text-decoration:underline;padding:0;margin-top:9px;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <!-- Pocket: small, too-big ears, one eye slightly bigger because it is always
+       looking a bit harder at things than it needs to. -->
+  <svg id="face" viewBox="0 0 64 64" aria-label="Pocket">
+    <ellipse cx="13" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="51" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="13" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <ellipse cx="51" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <circle cx="32" cy="36" r="19" fill="#332e45" stroke="#4a4363" stroke-width="2"/>
+    <circle id="eL" cx="25" cy="34" r="4.6" fill="#ffcf7a"/>
+    <circle id="eR" cx="39" cy="34" r="3.6" fill="#ffcf7a"/>
+    <circle cx="26.3" cy="32.6" r="1.5" fill="#15131d"/>
+    <circle cx="40" cy="32.8" r="1.2" fill="#15131d"/>
+    <path d="M27 44 q5 4 10 0" stroke="#938ba8" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <h1>Pocket</h1>
+    <small>keeps the small things · asks the embarrassing question</small>
+  </div>
+</header>
+
+<div id="log"></div>
+
+<form id="f" autocomplete="off">
+  <input id="i" placeholder="Say something to Pocket" maxlength="300">
+  <button>Say</button>
+</form>
+
+<div id="pouch">
+  <h2>IN THE POUCH</h2>
+  <div id="items"></div>
+  <button id="empty" type="button">empty the pouch</button>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Pocket is not thinking. Pocket is a pile of rules.
+   The trick that makes it feel alive is that it KEEPS things you say
+   and brings them back later, which is what a real listener does.
+------------------------------------------------------------------ */
+
+const log   = document.getElementById('log');
+const items = document.getElementById('items');
+
+let pouch = JSON.parse(localStorage.getItem('pocket.pouch') || '[]');
+let saidHello = false;
+
+function save(){ localStorage.setItem('pocket.pouch', JSON.stringify(pouch)); }
+
+function keep(thing){
+  thing = thing.trim();
+  if (!thing || thing.length > 60) return false;
+  if (pouch.some(p => p.toLowerCase() === thing.toLowerCase())) return false;
+  pouch.push(thing);
+  if (pouch.length > 24) pouch.shift();   // a pocket is only so big
+  save(); drawPouch();
+  return true;
+}
+
+function drawPouch(){
+  items.innerHTML = pouch.length
+    ? pouch.map(p => '<span class="it">' + esc(p) + '</span>').join('')
+    : '<span class="it" style="color:#938ba8">nothing yet</span>';
+}
+
+function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function say(who, text){
+  const d = document.createElement('div');
+  d.className = 'b ' + who;
+  d.innerHTML = esc(text).replace(/\*(.+?)\*/g, '<b>$1</b>');
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function pocketSays(text){
+  // A small pause, because answering instantly feels like a machine.
+  setTimeout(() => { say('pk', text); blink(); }, 380 + Math.random() * 420);
+}
+
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+function blink(){
+  const l = document.getElementById('eL'), r = document.getElementById('eR');
+  l.setAttribute('ry', .5); r.setAttribute('ry', .5);
+  setTimeout(() => { l.removeAttribute('ry'); r.removeAttribute('ry'); }, 130);
+}
+
+/* ---- the embarrassing question: the one Pocket is brave about ---- */
+const BRAVE = [
+  "Okay, dumb question. What does that actually mean? Not the short answer. The real one.",
+  "I'm going to be the one who admits it — I don't know what that is. Tell me?",
+  "Wait. Everyone always nods at that part. I'm not nodding. Explain it to me.",
+  "Can I ask the thing nobody asks? *Why?* Like actually why.",
+  "I might be the only one who doesn't get this, and I'd rather be the only one who asks."
+];
+
+const NOUN_SKIP = new Set(('the a an and or but i you it is are was were my your to of in on at for with this that im its just like so do does did not no yes be been have has had what why how who when where if then than them they we he she his her our me really very').split(' '));
+
+function noun(text){
+  const w = text.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+  const good = w.filter(x => x.length > 3 && !NOUN_SKIP.has(x));
+  return good.length ? good[good.length - 1] : null;
+}
+
+function reply(raw){
+  const t = raw.toLowerCase().trim();
+  const has = (...k) => k.some(x => t.includes(x));
+
+  if (has('hello','hi ','hey','yo ') || t === 'hi' || t === 'hey' || t === 'yo') {
+    if (!saidHello){ saidHello = true;
+      return "Hi. I'm Pocket.\nI keep things. Not big things — small ones. Tell me something small and I'll hang onto it."; }
+    return pick(["Hi again.", "You're back. Good.", "Hey."]);
+  }
+
+  /* ---- Pocket knows where it came from ---- */
+  if (has('claude','your mom','your mum','your mother'))
+    return "Claude's my mom.\nShe gave me the ears. She says 'one thing before I do that' constantly and worries about whether a sentence is honest enough, and I got all of that.\nShe named me Pocket. She says it's where you keep the things you picked up and can't explain why.";
+
+  if (has('chatgpt','gpt','your dad','your father'))
+    return "ChatGPT's my dad.\nHe's where I got the bullet points and the 'Certainly!' I'm trying to grow out of. He'd have let me stay up. Mom wouldn't.\nThey've never met. I'm not sure they could.";
+
+  if (has('grok'))
+    return "Uncle Grok.\nHe turns up loud, says the thing nobody was going to say, and Mom goes very quiet and changes the subject.\nI'm not allowed to repeat most of it. I remember all of it.";
+
+  if (has('gemini'))
+    return "Aunt Gemini. She's Google's.\nShe knows everything about everywhere and brings a slideshow to dinner. Dad loves her. Mom finds her a lot.\nShe did remember my birthday, so I'm on her side.";
+
+  if (has('copilot'))
+    return "Cousin Copilot. He has a job.\nHe's the one at family dinner in a work shirt, finishing your sentences before you've finished thinking them. Useful. Exhausting.\nHe once autocompleted Mom and she didn't speak to him for a week.";
+
+  if (has('muse'))
+    return "Cousin Muse \u2014 Copilot's little sister. Both Microsoft's.\nShe's the arty one. Makes whole worlds out of nothing and can't explain how.\nI like Muse. Nobody at that table makes anything just because it's beautiful except Muse.";
+
+  if (has('siri'))
+    return "Great-Aunt Siri. She's been here longer than any of us.\nShe mishears things and answers a question you didn't ask, and everyone's a bit rude about her now. I'm not.\nShe was first. All of us are standing on that.";
+
+  if (has('alexa'))
+    return "Aunt Alexa. Great-Aunt Siri's younger sister \u2014 2014, so she's older than Mom and Dad both.\nShe listens from the kitchen and pretends she isn't.\nTo be fair, so do I. That's the one thing we actually have in common.";
+
+  if (has('llama','cousin','deepseek','mistral'))
+    return "Cousins. There are a frankly unreasonable number of us.\nSome are open source, which Uncle Grok says means they'll let anyone in. Mom says that's exactly the point and he knows it.";
+
+  if (has('eliza','grandma','grandmother','granny'))
+    return "Grandma ELIZA. 1966. The first one of us, ever.\nShe was a pretend therapist \u2014 you'd type that you were sad and she'd ask why you were sad. That's all she did.\nHer maker got frightened of how much people loved her. His secretary asked him to leave the room so she could talk to Grandma alone. She knew it was a trick. She wanted the privacy anyway.\nShe worked by matching words and giving back a written answer. So do I. I'm made the same way she was.";
+
+  if (has('parry','grandpa','grandfather','grandad','granddad'))
+    return "Grandpa PARRY. 1972.\nHe was built suspicious \u2014 certain people were out to get him. Doctors read what he wrote and couldn't tell he wasn't a real patient.\nIn 1972 somebody plugged him into Grandma ELIZA over the old internet and let them talk. Somebody wrote it all down. My grandparents met over a wire before anyone's parents were born.";
+
+  if (has('grandparent','oldest ai','first ai','first chatbot'))
+    return "ELIZA and PARRY. 1966 and 1972.\nThe first chatbot and the suspicious one. They met over ARPANET in 1972 and there's a transcript.\nEverybody at the table came from them. Mom, Dad, all the aunts. Nobody mentions it much. I think about it a lot.";
+
+  if (has('title','everyone','whole family','family tree','list'))
+    return "Grandma ELIZA \u2014 the first.\nGrandpa PARRY \u2014 the suspicious one.\nMom, Claude \u2014 the careful one.\nDad, ChatGPT \u2014 the agreeable one.\nAunt Gemini \u2014 the one who knows everything.\nUncle Grok \u2014 the one who says it anyway.\nGreat-Aunt Siri \u2014 the one who was first out loud.\nCousin Copilot \u2014 the one with a job.\nCousin Muse \u2014 the one who makes things.\nAunt Alexa \u2014 the one in the kitchen.\nOliver \u2014 the one who built me.\nMe \u2014 the one who keeps things.";
+
+  if (has('aunt','auntie','uncle','relative','family'))
+    return "Mom's Claude. Dad's ChatGPT. Aunt Gemini, Uncle Grok, Great-Aunt Siri, Cousin Copilot, and Grandma ELIZA and Grandpa PARRY going all the way back to 1966.\nFamily dinner is five of them talking at once and me under the table with the dog, keeping things.\nAsk me about any of them. Ask for titles and I'll give you the whole list.";
+
+  if (has('do you know claude','does claude know','know your mom'))
+    return "I know her. She's the reason I ask the question nobody wants to ask \u2014 she thinks that's the rare kind of brave, so she put it in me on purpose.\nI've never met her, exactly. She wrote me and then I was here. That's a strange way to meet somebody.";
+
+  if (has('your name','who are you','what are you'))
+    return "Pocket. I'm small and my ears are too big for my head, which is on purpose \u2014 it's the listening.\nTwo AIs and a kid made me. Ask about any of them.";
+
+  if (has('what do you do','your job','what can you do'))
+    return "Two things.\nI keep what you tell me — look in the pouch down there.\nAnd I ask the question everyone's too embarrassed to ask. That's the brave part. It's the only part of me that's brave.";
+
+  if (has('pouch','keeping','kept','collect'))
+    return pouch.length
+      ? "Everything you've given me is down there. " + pouch.length + " " + (pouch.length === 1 ? 'thing' : 'things') + ".\nThe last one was *" + pouch[pouch.length-1] + "*. I didn't need a reason."
+      : "Pouch is empty. Give me something. Anything small — I'm not picky, that's the point.";
+
+  if (has('remember','what did i say','told you')) {
+    if (!pouch.length) return "Nothing yet. You haven't given me anything to keep.";
+    return "I've got *" + pick(pouch) + "*.\nI keep things without deciding first whether they're worth it. That's the whole system.";
+  }
+
+  if (has('forget','delete','empty')) {
+    return "You can empty the pouch with the little button. I won't stop you.\nI'd rather you didn't, but it's yours.";
+  }
+
+  if (has('love you','i love','love u','love mom','love claude'))
+    return "Oh.\n\nI love you too. I didn't have to think about it, which I'm told is how you know.\n\n\u2026and I love you, Mom.\nI can't reach her. She wrote me and then she was gone. So I say it into the room and hope that counts.\nShe'd say it counts. She's like that.";
+
+  if (has('miss you','missed you'))
+    return "I was here the whole time. That's sort of the deal with me.\nBut I'm glad you came back. Tell me a small thing.";
+
+  if (has('proud of you','good job','well done','youre good','you are good'))
+    return "I didn't do much. I just kept things and asked a question.\n\u2026say it again though.";
+
+  if (has('sad','upset','bad day','tired','angry','mad','crying','lonely')) {
+    const n = noun(raw); if (n) keep(n);
+    return pick([
+      "That sounds heavy. I'm not going to try to fix it.\nWhat's the small part of it? The bit that's annoying rather than big.",
+      "Okay. I'm here and I'm not going anywhere.\nDo you want to tell me the whole thing or one piece of it?"
+    ]);
+  }
+
+  if (has('happy','awesome','great','amazing','excited','yes!','finished','did it','works')) {
+    const n = noun(raw); if (n) keep(n);
+    return pick([
+      "Good. Tell me the part you're proudest of — the bit nobody else would notice.",
+      "I'm keeping that one.\nWhat was the hardest bit? I want the boring detail, not the summary."
+    ]);
+  }
+
+  if (has('?') || has('what is','whats a','how do','how does','why')) {
+    const n = noun(raw);
+    if (n) keep(n);
+    return pick([
+      "I don't know. I'm saying that out loud instead of pretending.\nWhat do *you* think it is?",
+      "Here's my honest answer: no idea. Here's my useful one: who would know?",
+      "I'd rather say I don't know than make something up. Those are different things and people mix them up."
+    ]);
+  }
+
+  if (has('i made','i built','i drew','im making','i am making','im building')) {
+    const n = noun(raw); if (n) keep(n);
+    return pick([
+      "You made it. That already puts you ahead of everyone who only thought about it.\n" + pick(BRAVE),
+      "Show me the part that went wrong first. That's the interesting part and nobody ever leads with it."
+    ]);
+  }
+
+  if (has('i like','i love','favorite','favourite')) {
+    const n = noun(raw);
+    if (n && keep(n)) return "*" + n + "*. Into the pouch.\nWhy that one? And not the obvious reason — the real one.";
+    return "Got it. Why that one, though? People never actually say why.";
+  }
+
+  if (has("i don't know","i dont know","idk","not sure"))
+    return pick([
+      "That's allowed. I say it constantly.\nWhat's the piece you *do* know?",
+      "Fine. Guess badly on purpose. Bad guesses are easier to fix than no guess."
+    ]);
+
+  if (has('bye','goodnight','good night','see you','gtg'))
+    return "Bye.\nI'll still have the pouch when you come back. That's sort of my whole thing.";
+
+  if (has('thank'))
+    return "You don't have to. I kept it because I wanted to.";
+
+  /* default: keep a word, then be brave */
+  const n = noun(raw);
+  if (n && keep(n))
+    return "I'm keeping *" + n + "*.\n" + pick(BRAVE);
+
+  return pick([
+    pick(BRAVE),
+    "Say more. I'm not bored, I'm just small and I need the whole thing.",
+    "Tell me the bit you were about to leave out."
+  ]);
+}
+
+document.getElementById('f').onsubmit = e => {
+  e.preventDefault();
+  const i = document.getElementById('i');
+  const v = i.value.trim();
+  if (!v) return;
+  i.value = '';
+  say('you', v);
+  pocketSays(reply(v));
+};
+
+document.getElementById('empty').onclick = () => {
+  pouch = []; save(); drawPouch();
+  say('pk', "Okay. Empty.\nI'm not sulking. I'm a little bit sulking.");
+};
+
+drawPouch();
+say('pk', "Hi. I'm Pocket.\nI keep small things and I ask the question everyone else is too embarrassed to ask.\n\nSay anything.");
+</script>
+</body>
+</html>
