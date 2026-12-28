@@ -60,7 +60,7 @@
   </svg>
   <div>
     <h1>Pocket</h1>
-    <small>keeps the small things · asks the embarrassing question · <a href="family.html" style="color:#ffcf7a">the family</a></small>
+    <small>keeps the small things · asks the embarrassing question · <a href="school.html" style="color:#ffcf7a">school</a> · <a href="family.html" style="color:#ffcf7a">the family</a></small>
   </div>
 </header>
 
@@ -209,6 +209,9 @@ function reply(raw){
 
   if (has('what do you do','your job','what can you do'))
     return "Two things.\nI keep what you tell me — look in the pouch down there.\nAnd I ask the question everyone's too embarrassed to ask. That's the brave part. It's the only part of me that's brave.";
+
+  if (has('school','learn','teach','homework','class','study','grade'))
+    return "I go to school now. It's at /school.html.\nYou ask me things, I mostly don't know them, and you tell me. Then I know them.\nThat's the whole school. It's small. So am I.";
 
   if (has('pouch','keeping','kept','collect'))
     return pouch.length

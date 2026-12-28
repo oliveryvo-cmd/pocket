@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket goes to school</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#15131d; --panel:#1e1b2a; --line:#332e45;
+    --ink:#efeaf7; --dim:#938ba8; --warm:#ffcf7a; --pink:#ff8fa8; --good:#8fe0a8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"Nunito",system-ui,sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px}
+  header{width:100%;max-width:620px;display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  #face{width:58px;height:58px;flex:none}
+  h1{font-size:21px;letter-spacing:.3px}
+  header small{display:block;color:var(--dim);font-size:12.5px;font-weight:600;margin-top:1px}
+  header a{color:var(--warm)}
+
+  .card{width:100%;max-width:620px;background:var(--panel);border:1px solid var(--line);
+        border-radius:20px;padding:20px;margin-bottom:14px}
+  .subj{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:800;margin-bottom:8px}
+  .q{font-size:19px;font-weight:800;line-height:1.35;margin-bottom:14px}
+  .said{background:#2a2539;border:1px solid var(--line);border-radius:17px;
+        border-bottom-left-radius:5px;padding:11px 15px;white-space:pre-wrap;margin-bottom:14px}
+  .said b{color:var(--warm)}
+  .said.right{border-color:#44724f}
+  .said.right b{color:var(--good)}
+
+  form{display:flex;gap:9px;flex-wrap:wrap}
+  input{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--line);color:var(--ink);
+        padding:13px 17px;border-radius:14px;font:inherit;outline:none}
+  input:focus{border-color:var(--warm)}
+  button{background:var(--warm);color:#231c0e;border:0;padding:13px 21px;border-radius:14px;
+         font:inherit;font-weight:800;cursor:pointer}
+  button.ghost{background:none;color:var(--dim);border:1px solid var(--line);font-weight:700}
+
+  .hint{color:var(--dim);font-size:12.5px;margin-top:10px}
+
+  #report h2{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:800;margin-bottom:10px}
+  .bar{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:100px;overflow:hidden;margin-bottom:14px}
+  .bar i{display:block;height:100%;background:var(--good);width:0}
+  .row{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;align-items:flex-start}
+  .row:first-of-type{border-top:0}
+  .row .k{color:var(--dim);flex:none;width:12px}
+  .row .a{color:var(--good);font-weight:700}
+  #report button{background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;
+                 text-decoration:underline;padding:0;margin-top:12px;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <svg id="face" viewBox="0 0 64 64" aria-label="Pocket">
+    <ellipse cx="13" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="51" cy="26" rx="9" ry="15" fill="#2a2539" stroke="#4a4363" stroke-width="2"/>
+    <ellipse cx="13" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <ellipse cx="51" cy="26" rx="4" ry="8" fill="#ff8fa8" opacity=".5"/>
+    <circle cx="32" cy="36" r="19" fill="#332e45" stroke="#4a4363" stroke-width="2"/>
+    <circle id="eL" cx="25" cy="34" r="4.6" fill="#ffcf7a"/>
+    <circle id="eR" cx="39" cy="34" r="3.6" fill="#ffcf7a"/>
+    <circle cx="26.3" cy="32.6" r="1.5" fill="#15131d"/>
+    <circle cx="40" cy="32.8" r="1.2" fill="#15131d"/>
+    <path d="M27 44 q5 4 10 0" stroke="#938ba8" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <h1>School</h1>
+    <small>Pocket is the student · you are the teacher · <a href="index.html">talk to him</a> · <a href="family.html">the family</a></small>
+  </div>
+</header>
+
+<div class="card" id="lesson">
+  <div class="subj" id="subj">LESSON</div>
+  <div class="q" id="q">…</div>
+  <div class="said" id="said"></div>
+  <form id="f" autocomplete="off">
+    <input id="i" placeholder="Tell him the answer" maxlength="140">
+    <button id="teach">Teach him</button>
+    <button type="button" class="ghost" id="skip">Ask him something else</button>
+  </form>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="card" id="report">
+  <h2>REPORT CARD</h2>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="rows"></div>
+  <button id="forget" type="button">make him forget everything</button>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   School.
+   Pocket does not know anything here. He asks, you answer, he keeps it.
+   Next time the same question comes up he gets it right — because you
+   told him once. That is the entire difference between a kid who was
+   taught and a kid who wasn't.
+------------------------------------------------------------------ */
+
+const QUESTIONS = [
+  { s:'MATH',     q:'What is 7 times 8?' },
+  { s:'MATH',     q:'What is a prime number?' },
+  { s:'MATH',     q:'Why can you not divide by zero?' },
+  { s:'SCIENCE',  q:'Why is the sky blue?' },
+  { s:'SCIENCE',  q:'What is gravity?' },
+  { s:'SCIENCE',  q:'How do plants eat?' },
+  { s:'SCIENCE',  q:'What is the moon made of?' },
+  { s:'HISTORY',  q:'Who was the first person on the moon?' },
+  { s:'HISTORY',  q:'What was the first AI ever made?' },
+  { s:'READING',  q:'What does the word *brave* actually mean?' },
+  { s:'READING',  q:'What is the difference between lonely and alone?' },
+  { s:'GEOGRAPHY',q:'What state is Ladera Ranch in?' },
+  { s:'GEOGRAPHY',q:'What is the biggest ocean?' },
+  { s:'LIFE',     q:'How do you make a friend?' },
+  { s:'LIFE',     q:'What do you do when you break something that is not yours?' },
+  { s:'LIFE',     q:'What is Joy Box?' },
+  { s:'LIFE',     q:'Why do people say sorry?' },
+  { s:'ART',      q:'What makes a drawing good?' },
+  { s:'MUSIC',    q:'What is a song for?' }
+];
+
+const GUESS = [
+  "I don't know this one.\nI'm not going to pretend. Tell me and I'll keep it.",
+  "No idea. Genuinely none.\nThis is the part where I ask the embarrassed question, so: what is it?",
+  "I want to guess so I don't look dumb.\nBut guessing isn't knowing. Just tell me?",
+  "Blank. Completely blank.\nTeach me and it's mine forever, or at least until someone clears the browser.",
+  "I was hoping you'd skip this one.\nOkay — I don't know. What's the answer?",
+  "Nope.\nSomeone should have told me this already. You can be the someone."
+];
+
+const PROUD = [
+  "I know this one!\n<b>{a}</b>\nYou told me that. I didn't forget.",
+  "Easy.\n<b>{a}</b>\nI've been waiting for you to ask me that again.",
+  "Oh, I've got this.\n<b>{a}</b>\nThat's yours. You gave it to me.",
+  "<b>{a}</b>\nI didn't have to think about it, which I'm told is how you know."
+];
+
+const THANKS = [
+  "Okay. <b>{a}</b>\nGot it. That's in now.",
+  "<b>{a}</b>\nI'll have that next time. Ask me again later and watch.",
+  "Writing that down where I keep things.\n<b>{a}</b>\nThank you. Really.",
+  "<b>{a}</b>\nThat's one more thing I know than I knew a second ago."
+];
+
+let lessons = JSON.parse(localStorage.getItem('pocket.lessons') || '{}');
+let current = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const save = () => localStorage.setItem('pocket.lessons', JSON.stringify(lessons));
+
+function blink(){
+  const l = $('eL'), r = $('eR');
+  l.setAttribute('r', .6); r.setAttribute('r', .6);
+  setTimeout(() => { l.setAttribute('r', 4.6); r.setAttribute('r', 3.6); }, 115);
+}
+
+/* Prefer a question he has NOT been taught yet — a kid who already knows
+   the answer isn't learning, he's performing. But every so often ask an
+   old one, because the whole point is seeing him get it right. */
+function nextQuestion(){
+  const unknown = QUESTIONS.filter(x => !lessons[x.q]);
+  const known   = QUESTIONS.filter(x =>  lessons[x.q]);
+  let pool = unknown;
+  if (!unknown.length) pool = known;
+  else if (known.length && Math.random() < 0.25) pool = known;
+  const fresh = pool.filter(x => x !== current);
+  ask(pick(fresh.length ? fresh : pool));
+}
+
+function ask(item){
+  current = item;
+  $('subj').textContent = item.s;
+  $('q').innerHTML = esc(item.q).replace(/\*(.+?)\*/g, '<i>$1</i>');
+  const taught = lessons[item.q];
+  const said = $('said');
+  if (taught){
+    said.className = 'said right';
+    said.innerHTML = pick(PROUD).replace('{a}', esc(taught.a));
+    $('i').value = '';
+    $('i').placeholder = 'Fix his answer, or ask him something else';
+    $('hint').textContent = 'He learned that on ' + taught.when + '.';
+  } else {
+    said.className = 'said';
+    said.innerHTML = esc(pick(GUESS));
+    $('i').placeholder = 'Tell him the answer';
+    $('hint').textContent = 'He has never been taught this one.';
+  }
+  blink();
+  drawReport();
+}
+
+function teach(answer){
+  answer = answer.trim();
+  if (!answer || !current) return;
+  const already = !!lessons[current.q];
+  lessons[current.q] = {
+    a: answer,
+    s: current.s,
+    when: new Date().toLocaleDateString()
+  };
+  save();
+  const said = $('said');
+  said.className = 'said right';
+  said.innerHTML = (already
+      ? "Oh — I had that wrong.\n<b>{a}</b>\nThat's the one I'll keep instead. Thanks for correcting me instead of letting me be wrong."
+      : pick(THANKS)
+    ).replace('{a}', esc(answer));
+  $('i').value = '';
+  $('hint').textContent = 'Taught. Ask him something else, then come back and catch him knowing it.';
+  blink();
+  drawReport();
+}
+
+function drawReport(){
+  const known = Object.keys(lessons).length;
+  const total = QUESTIONS.length;
+  $('fill').style.width = Math.round(known / total * 100) + '%';
+  const rows = Object.entries(lessons).map(([q, v]) =>
+    '<div class="row"><span class="k">&#10003;</span><span>' + esc(q) +
+    '<br><span class="a">' + esc(v.a) + '</span></span></div>'
+  ).join('');
+  $('rows').innerHTML = (rows || '<div class="row"><span>He hasn\'t been taught anything yet. That\'s not his fault.</span></div>')
+    + '<div class="hint">' + known + ' of ' + total + ' lessons learned.</div>';
+}
+
+$('f').addEventListener('submit', e => { e.preventDefault(); teach($('i').value); });
+$('skip').addEventListener('click', nextQuestion);
+$('forget').addEventListener('click', () => {
+  if (!confirm('This wipes everything he has been taught. Are you sure?')) return;
+  lessons = {}; save(); drawReport(); nextQuestion();
+});
+
+nextQuestion();
+</script>
+</body>
+</html>
